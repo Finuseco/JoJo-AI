@@ -10,7 +10,7 @@ const extension=(path:string)=>(path.split('.').pop()||'').toLowerCase();
 /** Pont injecté dans la page d'aperçu (iframe isolée) : navigation entre les pages du projet et appels fetch vers ses fichiers. */
 function bridgeScript(base:string){
  const source=`(function(){var BASE=${JSON.stringify(base).replace(/</g,'\\u003c')},pending={},seq=0;
-window.addEventListener('error',function(e){parent.postMessage({type:'jojo-runtime-error',message:String(e.message||'Ressource impossible à charger').slice(0,1500)},'*');});window.addEventListener('unhandledrejection',function(e){parent.postMessage({type:'jojo-runtime-error',message:String(e.reason&&e.reason.message||e.reason).slice(0,1500)},'*');});
+window.addEventListener('error',function(e){var t=e.target;parent.postMessage({type:'jojo-runtime-error',message:String(e.message||('Ressource impossible à charger : '+(t&&(t.getAttribute('src')||t.getAttribute('href'))||'inconnue'))).slice(0,1500)},'*');},true);window.addEventListener('unhandledrejection',function(e){parent.postMessage({type:'jojo-runtime-error',message:String(e.reason&&e.reason.message||e.reason).slice(0,1500)},'*');});
 function absolute(u){return /^(?:[a-z][a-z0-9+.-]*:|\\/\\/)/i.test(u);}
 window.addEventListener('message',function(e){var m=e.data;if(m&&m.type==='jojo-fetch-result'&&pending[m.id]){pending[m.id](m);delete pending[m.id];}});
 document.addEventListener('click',function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey)return;var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;var h=a.getAttribute('href')||'';
@@ -25,16 +25,18 @@ return new Promise(function(resolve){var id=++seq;pending[id]=function(r){var bo
 }
 
 export default function ProjectPreviewPage(){const {id}=useParams();const [html,setHtml]=useState(''),[published,setPublished]=useState(''),[error,setError]=useState(''),[runtimeError,setRuntimeError]=useState('');
- const [loaded,setLoaded]=useState(false),[slow,setSlow]=useState(false);
+ const [loaded,setLoaded]=useState(false),[slow,setSlow]=useState(false),[phase,setPhase]=useState('Lecture des fichiers du projet…');
+ useEffect(()=>{if(window.parent!==window)window.parent.postMessage({type:'jojo-preview-diagnostic',projectId:String(id),error:error||runtimeError},window.location.origin);},[id,error,runtimeError]);
  useEffect(()=>{setLoaded(false);setSlow(false);const timer=setTimeout(()=>setSlow(true),15000);return()=>clearTimeout(timer);},[html,published]);
  const files=useRef<Map<string,any>>(new Map()),frame=useRef<HTMLIFrameElement>(null),build=useRef<(entry:any)=>string>(()=> '');
- useEffect(()=>{let active=true;setError('');setHtml('');setPublished('');setRuntimeError('');
+ useEffect(()=>{let active=true;const controller=new AbortController(),deadline=setTimeout(()=>controller.abort(),30000);setPhase('Lecture des fichiers du projet…');setError('');setHtml('');setPublished('');setRuntimeError('');
   const find=(path:string|null)=>path?(files.current.get(path)||files.current.get('public/'+path)||[...files.current.values()].find(f=>f.path.toLowerCase()===path.toLowerCase()||f.path.toLowerCase()==='public/'+path.toLowerCase())||null):null;
   const lookup=(base:string,href:string)=>{const path=resolvePreviewAsset(base,href);if(!path)return null;return find(path)||find(path.replace(/\/$/,'')+'/index.html')||(!/\.[a-z0-9]+$/i.test(path)?find(path+'.html'):null);};
   const resource=(file:any)=>{const encoded=file.encoding==='base64'?file.content:btoa(unescape(encodeURIComponent(file.content)));return `data:${MIME[extension(file.path)]||'application/octet-stream'};base64,${encoded}`;};
   const inlineAssets=(code:string,base:string)=>code.replace(/(["'`])((?:\.{0,2}\/)?[\w@%\-./ ]+\.(?:png|jpe?g|svg|webp|gif|ico|avif))(\?[^"'`]*)?\1/gi,(all:string,q:string,value:string)=>{const asset=find(resolvePreviewAsset(base,value));return asset?q+resource(asset)+q:all;});
   build.current=(entry:any)=>{
    const doc=new DOMParser().parseFromString(entry.content,'text/html');
+   if(!doc.querySelector('meta[name=viewport]')){const viewport=doc.createElement('meta');viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';doc.head.append(viewport);}
    const imports:Record<string,string>={};
    for(const file of files.current.values())if(/\.(?:m?js)$/.test(file.path)&&file.encoding==='utf8'){const source=rewritePreviewImports(inlineAssets(file.content,file.path),file.path);imports[previewModuleId(file.path)]='data:text/javascript;base64,'+btoa(unescape(encodeURIComponent(source)));}
    const importMap=doc.createElement('script');importMap.type='importmap';importMap.textContent=JSON.stringify({imports}).replace(/</g,'\\u003c');doc.head.prepend(importMap);
@@ -55,6 +57,7 @@ export default function ProjectPreviewPage(){const {id}=useParams();const [html,
    if(event.source!==frame.current?.contentWindow)return;const m=event.data;if(!m||typeof m.type!=='string')return;
    if(m.type==='jojo-runtime-error'&&typeof m.message==='string'){setRuntimeError(m.message.slice(0,1500));return;}
    if(m.type==='jojo-open'&&typeof m.url==='string'&&/^https:\/\//i.test(m.url)){window.open(m.url,'_blank','noopener,noreferrer');return;}
+   if(m.type==='jojo-nav')setRuntimeError('');
    if(m.type==='jojo-nav'&&typeof m.href==='string'&&typeof m.base==='string'){const file=lookup(m.base,m.href);if(file&&extension(file.path)==='html'&&file.encoding==='utf8')setHtml(build.current(file));else setHtml(file?'<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;padding:32px">Ce fichier n’est pas une page.':notFound(m.href));return;}
    if(m.type==='jojo-fetch'&&typeof m.href==='string'&&typeof m.base==='string'&&Number.isSafeInteger(m.id)){
     const file=lookup(m.base,m.href),reply=(body:any)=>(event.source as Window).postMessage({type:'jojo-fetch-result',id:m.id,...body},'*');
@@ -64,16 +67,16 @@ export default function ProjectPreviewPage(){const {id}=useParams();const [html,
    }
   };
   window.addEventListener('message',onMessage);
-  (async()=>{try{const r=await fetch(`/api/projects/${id}/preview`,{cache:'no-store'}),data=await r.json();if(!r.ok)throw Error(data.error);
-   if(data.publishedUrl){const url=new URL(data.publishedUrl);if(url.protocol!=='https:'||url.origin===window.location.origin)throw Error('Hébergement isolé requis.');if(active)setPublished(url.toString());return;}
+  (async()=>{try{const r=await fetch(`/api/projects/${id}/preview`,{cache:'no-store',signal:controller.signal}),data=await r.json();if(!r.ok)throw Error(data.error);
+   if(data.publishedUrl){const url=new URL(data.publishedUrl);if(url.protocol!=='https:'||url.origin===window.location.origin)throw Error('Hébergement isolé requis.');if(active){setPhase('Chargement de l’application…');setPublished(url.toString());}return;}
    if(data.nativeAndroid)throw Error('Projet Android natif : utilisez le panneau Android pour tester son APK. Une WebView nécessite du contenu web.');
    if(data.requiresBuild)throw Error(data.diagnostics?.runtimeStatus==='unavailable'?'Worker de compilation/hébergement injoignable. Consultez le terminal.':data.diagnostics?.runtimeStatus==='not_configured'?'Le worker de compilation/hébergement doit être configuré pour afficher ce projet.':data.diagnostics?.latestJob?.status==='failed'?'La dernière tâche a échoué. Consultez ses erreurs dans le terminal puis recompilez et publiez.':'Ce projet nécessite une compilation ET une publication. Le mode public ne remplace pas ces étapes. Ouvrez le terminal et choisissez Compiler et publier.');
    files.current=new Map<string,any>(data.files.map((f:any)=>[f.path,f]));const entry=files.current.get('index.html')||files.current.get('public/index.html');
    if(!entry||entry.encoding==='base64')throw Error('Ce projet nécessite une compilation. Lancez le build dans le panneau Exécution puis ouvrez l’adresse publiée.');
-   if(active){setRuntimeError('');setHtml(build.current(entry));}
-  }catch(e:any){if(active)setError(e.message);}})();
-  return()=>{active=false;window.removeEventListener('message',onMessage);};},[id]);
+   if(active){setPhase('Chargement des ressources et exécution JavaScript…');setRuntimeError('');setHtml(build.current(entry));}
+  }catch(e:any){if(active)setError(e.name==='AbortError'?'Le service d’aperçu ne répond pas après 30 secondes. Réessayez ou consultez le diagnostic.':e.message);}finally{clearTimeout(deadline);}})();
+  return()=>{active=false;clearTimeout(deadline);controller.abort();window.removeEventListener('message',onMessage);};},[id]);
  if(error)return <div className="grid min-h-dvh place-items-center bg-zinc-950 p-6 text-center text-zinc-300"><div className="max-w-md space-y-4"><p>{error}</p><button className="rounded border border-white/20 px-4 py-2" onClick={()=>window.location.reload()}>Réessayer</button></div></div>;
  if(published)return <><iframe onLoad={()=>setLoaded(true)} title="WebView du projet publié" src={published} sandbox="allow-scripts allow-same-origin allow-forms allow-popups" referrerPolicy="no-referrer" className="h-dvh w-full border-0 bg-white"/>{!loaded&&!slow&&<JojoLoader label="Chargement de l’application…"/>}{!loaded&&slow&&<p role="alert" className="fixed bottom-0 w-full bg-amber-950 p-3 text-amber-100">Le chargement prend du temps. Vérifiez le diagnostic et ouvrez le site directement pour contrôler HTTPS et les restrictions d’intégration.</p>}</>;
- return html?<div className="flex h-dvh flex-col">{!loaded&&!slow&&<JojoLoader label="Chargement de l’aperçu…"/>}{runtimeError&&<p role="alert" className="shrink-0 bg-amber-950 p-3 text-sm text-amber-100">Erreur JavaScript du projet : {runtimeError}</p>}<iframe onLoad={()=>setLoaded(true)} ref={frame} title="Aperçu isolé du projet" srcDoc={html} sandbox="allow-scripts" referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 border-0 bg-white"/></div>:<JojoLoader label="Chargement de l’aperçu…"/>;
+ return html?<div className="flex h-dvh flex-col">{!loaded&&!slow&&<JojoLoader label={phase}/>}{runtimeError&&<p role="alert" className="shrink-0 bg-amber-950 p-3 text-sm text-amber-100">Erreur JavaScript du projet : {runtimeError}</p>}<iframe onLoad={()=>setLoaded(true)} ref={frame} title="Aperçu isolé du projet" srcDoc={html} sandbox="allow-scripts" referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 border-0 bg-white"/></div>:<JojoLoader label={phase}/>;
 }
