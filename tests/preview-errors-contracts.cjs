@@ -1,7 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
+require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
 function route({query,member=false,worker=async()=>{throw Error('offline');}}){
  const exports={},code=ts.transpileModule(fs.readFileSync('src/app/api/projects/[id]/preview/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext(code,{exports,process:{env:{RUNTIME_RUNNER_URL:'http://localhost',STUDIO_PUBLIC_ORIGIN:'https://studio.example'}},URL,console:{error(){}},require(name){return name==='node:crypto'?require(name):name==='next/server'?{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}}:name==='@/lib/db'?{db:{query}}:name==='@/lib/project-access'?{requireProject:async()=>{if(!member)throw Error('auth');}}:name==='@/lib/runtime-runner'?{runtimeRunner:worker}:{previewFiles:files=>files};}});
+ vm.runInNewContext(code,{exports,process:{env:{RUNTIME_RUNNER_URL:'http://localhost',STUDIO_PUBLIC_ORIGIN:'https://studio.example'}},URL,console:{error(){}},require(name){return name==='@/lib/preview-modules'?require('../src/lib/preview-modules.ts'):name==='node:crypto'?require(name):name==='next/server'?{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}}:name==='@/lib/db'?{db:{query}}:name==='@/lib/project-access'?{requireProject:async()=>{if(!member)throw Error('auth');}}:name==='@/lib/runtime-runner'?{runtimeRunner:worker}:{previewFiles:files=>files};}});
  return exports.GET({}, {params:{id:'1'}});
 }
 test('database failures are service errors, not false private-project responses',async()=>{

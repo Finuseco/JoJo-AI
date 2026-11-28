@@ -104,3 +104,10 @@ test('retail domain prices add 15 percent once and preserve the real currency an
  for(const change of [{price:undefined},{price:'11.40'},{price:-1},{price:NaN},{price:0},{currency:'???'},{period:undefined},{period:0},{period:1.5},{status:'NOTAVAILABLE'}])assert.equal(domainRetailQuote({...info,...change}),null);
  assert.equal(normalizeSearchResults(['x.com'],{infos:[{domainName:'x.com',...info}]} )[0].quote.amount,13.11);
 });
+const {previewNeedsBuild,rewritePreviewImports}=require('../src/lib/preview-modules.ts');
+test('HTML with browser ES modules does not require a deployment or build',()=>{
+ assert.equal(previewNeedsBuild([{path:'index.html',content:'<script type="module" src="/assets/site.js"></script>',encoding:'utf8'},{path:'package.json',content:'{"scripts":{"build":"optional"}}',encoding:'utf8'}]),false);
+ assert.equal(previewNeedsBuild([{path:'index.html',content:'<script type="module" src="/src/main.tsx"></script>',encoding:'utf8'}]),true);
+ assert.equal(rewritePreviewImports("import {api} from './api.js';",'assets/site.js'),"import {api} from 'https://jojo-preview.invalid/assets/api.js';");
+ assert.equal(rewritePreviewImports("import('./lazy.js')",'assets/site.js'),"import('https://jojo-preview.invalid/assets/lazy.js')");
+});

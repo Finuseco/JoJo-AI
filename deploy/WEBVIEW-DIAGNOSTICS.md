@@ -25,5 +25,20 @@ No dependency, environment variable or database migration added.
 Validation: typecheck and contract tests cover public access without login,
 private denial, missing projects, database failures, unreachable workers and
 verified custom preview URLs. Production build also checked.
-The user's News project and VPS were not accessible in this workspace; its exact
-failure must be confirmed from the new diagnostic and real build log.
+The public News preview payload (/p/4) was retrieved and rendered in a local
+browser test. Its plain JavaScript modules were incorrectly classified as requiring
+a build. Local ES module imports now resolve through an import map inside the
+isolated preview. TypeScript/JSX entry points still require compilation. This does
+not provide a server runtime for backend APIs; the News interface reports its
+unavailable articles honestly when that backend is absent.
+
+The existing JoJo spinner and referenced-image handling are retained. Published
+frames show a slow-loading notice after 15 seconds. JavaScript runtime errors in
+source previews appear above the frame. A real build can be started from WebView,
+with logs and the existing chat diagnostic shortcut. This is not a security audit.
+
+WebView defaults to the available width; fixed mobile and desktop widths scroll
+instead of stretching. Image files open in read-only editor tabs with zoom and
+download. Ctrl/Cmd+Shift+S saves text tabs, Ctrl/Cmd+W closes a tab (with unsaved
+confirmation), and Ctrl/Cmd+Tab cycles tabs where the browser permits interception.
+No domain integration or hosting configuration is removed by these changes.
