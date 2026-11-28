@@ -47,3 +47,33 @@ passed. node tests/hosting-smoke.cjs passed against a real temporary static work
 publication, inventory, tenant separation and unverified-domain rejection.
 Live user GitHub OAuth push/pull, public DNS propagation, VPS TLS issuance and
 mail services were not exercised in this workspace.
+
+## GitHub recovery and monitoring follow-up
+
+The Git panel checks the selected branch every 60 seconds while mounted and the
+browser document is visible. It shows the checked timestamp, remote revision,
+30 latest commit messages (including multiline bodies), authors and dates, plus
+up to 100 branch suggestions; other branch names may be entered manually. An
+empty commit message is displayed explicitly and never prevents a pull. No AI
+provider is inferred from the author or message. This is polling, not a persistent
+server-side watcher or automatic import.
+
+Comparison and recovery are separate buttons. Merge preserves independent local
+changes and rejects conflicts. Replace shows the actual local-to-remote file
+changes and requires an explicit checkbox; users can download the existing ZIP
+before replacing. Replacement restores the selected remote snapshot even when its
+SHA equals the last imported SHA. It does not require the old base archive.
+Both operations validate the reviewed remote SHA, local digest, baseline SHA and
+linked branch before writing, then recheck local state inside the transaction.
+Replacement covers importable source files; excluded secrets and generated
+artifacts are not imported from GitHub. It does not restore database contents.
+
+Push compares before confirmation and uses non-forced ref updates. It now uploads
+only added/modified blobs and tracked deletions, so repositories with more than
+500 files can push when at most 500 paths changed. Initial creation remains a
+separate explicit operation. No new OAuth credentials, schema or services.
+
+Route contract tests exercise remote status with empty descriptions, added/deleted
+files, independent local edits, conflict/stale rejection, same-SHA replacement,
+replacement confirmation and non-forced pushes including large repositories.
+These tests use controlled GitHub/database adapters, not a live customer account.
