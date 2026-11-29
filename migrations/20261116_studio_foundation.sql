@@ -33,3 +33,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS pending_runtime_job_file ON project_pending_ac
 CREATE TABLE IF NOT EXISTS jojo_ai_sso_codes(code_hash TEXT PRIMARY KEY,challenge TEXT NOT NULL,grant_token TEXT NOT NULL,expires_at TIMESTAMPTZ NOT NULL);
 CREATE INDEX IF NOT EXISTS jojo_ai_sso_expiry ON jojo_ai_sso_codes(expires_at);
 COMMIT;
+CREATE TABLE IF NOT EXISTS jojo_ai_provider_accounts (
+ user_id INTEGER NOT NULL REFERENCES dev_portal_users(id) ON DELETE CASCADE,
+ provider TEXT NOT NULL CHECK (provider IN ('gemini','claude')),
+ key_ciphertext TEXT NOT NULL,
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ PRIMARY KEY(user_id,provider)
+);
