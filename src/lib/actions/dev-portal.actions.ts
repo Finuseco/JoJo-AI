@@ -31,14 +31,12 @@ export async function getProjectsForUser() {
 
         // Requête robuste gérant l'absence potentielle de la table pc
         const { rows } = await db.query(`
-            SELECT p.*, u.manager_name as owner_name,
+            SELECT p.*, u.manager_name as owner_name, g.repository AS github_repository, g.branch AS github_branch,
             CASE WHEN p.dev_portal_user_id = $1 THEN 'owner' ELSE 'collaborator' END as user_role
             FROM jojo_ai_projects p
             LEFT JOIN dev_portal_users u ON p.dev_portal_user_id = u.id
-            LEFT JOIN (
-                SELECT project_id, user_id FROM project_collaborators WHERE status = 'accepted'
-            ) pc ON p.id = pc.project_id
-            WHERE p.dev_portal_user_id = $1 OR pc.user_id = $1
+            LEFT JOIN jojo_ai_git_links g ON g.project_id=p.id
+            WHERE p.dev_portal_user_id = $1 OR EXISTS (SELECT 1 FROM project_collaborators pc WHERE pc.project_id=p.id AND pc.user_id=$1 AND pc.status='accepted')
             ORDER BY p.updated_at DESC
         `, [session.user.id]);
 

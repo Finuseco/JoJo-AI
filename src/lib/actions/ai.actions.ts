@@ -28,6 +28,7 @@ export async function sendChatMessage(projectId:number,message:string,attachment
    await c.query('SELECT id FROM jojo_ai_projects WHERE id=$1 FOR UPDATE',[projectId]);
    const pending=(await c.query("SELECT COUNT(*)::int AS count,COALESCE(SUM(octet_length(content)),0) AS bytes FROM project_pending_actions WHERE project_id=$1 AND status='pending'",[projectId])).rows[0];
    if(Number(pending.count)+answer.files.length>100||Number(pending.bytes)+answer.files.reduce((n,f)=>n+Buffer.byteLength(f.content),0)>5*1024*1024)throw Error('Validez les modifications en attente avant de continuer.');
+   for(const command of answer.commands||[])await c.query('INSERT INTO jojo_ai_tool_proposals(id,project_id,user_id,command) VALUES($1,$2,$3,$4)',[randomUUID(),projectId,user.id,command]);
    for(const f of answer.files)await c.query("INSERT INTO project_pending_actions(project_id,file_path,content,status,base_hash) VALUES($1,$2,$3,'pending',$4)",[projectId,f.path,f.content,f.baseHash]);
    await c.query('INSERT INTO jojo_ai_chat_history(project_id,role,content) VALUES($1,$2,$3),($1,$4,$5)',[projectId,'user',message,'model',answer.message]);
    const balance=await generationBalance(user.id);
