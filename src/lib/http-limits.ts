@@ -5,4 +5,4 @@ export async function limitedBody(request:Pick<Request,'headers'|'body'>,limit:n
  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Fichier trop volumineux.');}chunks.push(Buffer.from(value));}}finally{reader.releaseLock();}
  return Buffer.concat(chunks);
 }
-export function sameOrigin(request:Request){const origin=request.headers.get('origin');const expected=process.env.STUDIO_PUBLIC_ORIGIN;if(!expected||origin!==new URL(expected).origin)throw Error('Origine de la requête refusée.');}
+export function sameOrigin(request:Request){const origin=request.headers.get('origin');if(!origin&&/^Bearer jojo_mobile_[a-f0-9]{64}$/.test(request.headers.get('authorization')||''))return;const expected=process.env.STUDIO_PUBLIC_ORIGIN;if(!expected||origin!==new URL(expected).origin)throw Error('Origine de la requête refusée.');}
