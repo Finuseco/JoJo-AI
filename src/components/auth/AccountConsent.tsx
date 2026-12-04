@@ -1,0 +1,7 @@
+import {studioSession} from '@/lib/auth';
+import {LoginScreen} from './LoginScreen';
+import './auth.css';
+export async function AccountConsent({mobile=false}:{mobile?:boolean}){let session;try{session=await studioSession();}catch{}if(!session?.success)return <LoginScreen error="Connectez votre compte CashPay pour continuer."/>;
+ const user=session.user as any,name=[user.first_name,user.last_name].filter(Boolean).join(' ')||user.manager_name||user.username;
+ return <main className="auth-page"><section className="auth-form" style={{background:'white',borderRadius:28,width:'min(460px,100%)'}}><span className="auth-step">VOTRE COMPTE CASHPAY</span><h2>Continuer avec ce profil ?</h2><p className="auth-description">Retrouvez vos conversations, projets et crédits dans JoJo AI{mobile?' Mobile':''}.</p><div className="consent-details">{user.profile_photo&&/^https:\/\//.test(user.profile_photo)?<img src={user.profile_photo} referrerPolicy="no-referrer" alt="Photo du compte" className="consent-photo"/>:<div className="consent-photo" style={{background:'#edf1f8',display:'grid',placeItems:'center',fontSize:24}}>{name.split(/\s+/).slice(0,2).map((x:string)=>x[0]).join('')}</div>}<strong>{name}</strong><p>{user.email}</p></div>{mobile?<form method="post" action="/api/v1/mobile/authorize"><button className="consent-button">Accepter et ouvrir l’application</button></form>:<a className="consent-button" style={{textAlign:'center'}} href="/dashboard">Accepter et continuer</a>}<a className="consent-cancel" href="/login">Annuler</a></section></main>;
+}
