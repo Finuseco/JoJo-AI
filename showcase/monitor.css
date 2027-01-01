@@ -1,0 +1,43 @@
+/* Introduction « JOJO AI pour Windows » : moniteur de code animé. Préfixe jm- pour ne rien modifier ailleurs. */
+.jm-hero{position:relative;overflow:hidden;padding:84px 0 88px;color:#eeecf6;background:radial-gradient(900px 520px at 85% 30%,rgba(111,85,196,.24),transparent 65%),radial-gradient(700px 420px at 5% 100%,rgba(56,148,190,.14),transparent 65%),linear-gradient(180deg,#0f0e17,#14121f)}
+.jm-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:52px;align-items:center;width:min(1240px,calc(100% - 48px));margin:0 auto}
+.jm-grid>*{min-width:0}
+.jm-kicker{margin:0 0 14px;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#a9b8e8}
+.jm-hero .jm-title{margin:0 0 18px;font-size:clamp(32px,3.8vw,52px);line-height:1.1;letter-spacing:-.035em;color:#fff}
+.jm-title em{font-style:normal;background:linear-gradient(90deg,#c9bcff,#8fd3e8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.jm-hero .jm-text{margin:0 0 26px;max-width:460px;color:#bbb6cf;font-size:15px;line-height:1.8}
+.jm-actions{display:flex;flex-wrap:wrap;gap:12px}
+.jm-button{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border:1px solid rgba(190,176,240,.3);background:rgba(255,255,255,.04);color:#fff;font-size:14px;font-weight:650;text-decoration:none;transition:filter .2s,background .2s}
+.jm-button:hover{background:rgba(255,255,255,.09)}
+.jm-button.jm-primary{background:linear-gradient(135deg,#7559d0,#4b4a9c)}.jm-button.jm-primary:hover{filter:brightness(1.12)}
+.jm-hero .jm-meta{margin:16px 0 0;font-size:12px;color:#918ca8}.jm-meta a{color:#b9aaf0}
+.jm-points{display:flex;flex-wrap:wrap;gap:8px 20px;margin:24px 0 0;padding:0;list-style:none;font-size:12px;color:#c3bed6}
+.jm-points li::before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;background:#8f7be0}
+/* Moniteur */
+.jm-screen{border:1px solid #3a3650;background:#0a090f;padding:10px 10px 26px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 80px rgba(111,85,196,.18);position:relative}
+.jm-screen::after{content:"";position:absolute;bottom:10px;left:50%;width:5px;height:5px;margin-left:-2px;background:#6fd3a8;box-shadow:0 0 8px #6fd3a8}
+.jm-neck{width:90px;height:34px;margin:0 auto;background:linear-gradient(90deg,#1b1926,#312d44,#1b1926)}
+.jm-foot{width:230px;height:8px;margin:0 auto;background:linear-gradient(180deg,#38334d,#1c1a28)}
+.jm-ide{display:grid;grid-template:30px minmax(0,1fr) 20px/34px 130px minmax(0,1fr) 172px;height:390px;background:#17151e;font:10.5px/1.75 "Cascadia Code",Consolas,ui-monospace,monospace;color:#d9d6e6;text-align:left;overflow:hidden}
+.jm-ide>*{min-width:0;min-height:0}
+.jm-bar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 10px;background:linear-gradient(90deg,#292241,#1c1a26 50%);font-family:inherit;color:#aaa5bd;white-space:nowrap;overflow:hidden}
+.jm-bar b{color:#fff;letter-spacing:.14em}.jm-find{margin-left:auto;margin-right:auto;border:1px solid #37324a;padding:0 40px;background:#121119}
+.jm-rail{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:12px;background:#100e15}.jm-rail i{width:14px;height:14px;border:1.5px solid #6f6a87}.jm-rail i:first-child{border-color:#c9bcff}
+.jm-tree{padding:8px 0;background:#1b1924;color:#aca7c0;white-space:nowrap;overflow:hidden}.jm-tree div{padding:0 10px}.jm-tree .d1{padding-left:22px}.jm-tree .d2{padding-left:34px}.jm-tree .on{background:linear-gradient(90deg,rgba(111,85,196,.34),transparent);color:#fff}
+.jm-tree .ts::before,.jm-tree .js::before,.jm-tree .md::before{content:"TS";margin-right:6px;font-size:8px;font-weight:700;color:#6fb1e8}.jm-tree .js::before{content:"{}";color:#d9c37c}.jm-tree .md::before{content:"MD";color:#9fd3b8}
+.jm-main{display:grid;grid-template-rows:26px minmax(0,1fr) 104px}
+.jm-tabs{display:flex;background:#1b1924}.jm-tabs span{padding:3px 12px;color:#8d889f;white-space:nowrap}.jm-tabs .on{background:#17151e;color:#fff;box-shadow:inset 0 1px #ab98e6}
+.jm-code{margin:0;padding:8px 0;overflow:hidden;font:inherit;counter-reset:l;white-space:pre}
+.jm-line{display:block;height:1.75em}.jm-line::before{counter-increment:l;content:counter(l);display:inline-block;width:30px;margin-right:12px;text-align:right;color:#5f5a74}
+.jm-k{color:#b9a6ee}.jm-s{color:#9fd3b8}.jm-c{color:#7f7a90}.jm-n{color:#e3ad7c}.jm-t{color:#7fc4d8}.jm-f{color:#94bfe6}
+.jm-caret{display:inline-block;width:6px;height:13px;vertical-align:text-bottom;background:#c9bcff;animation:jm-blink 1s step-end infinite}@keyframes jm-blink{50%{opacity:0}}
+.jm-term{border-top:1px solid #2c2839;padding:6px 12px;white-space:nowrap;overflow:hidden;color:#b9b4cc}.jm-term .ok{color:#6fd3a8}
+.jm-ai{display:flex;flex-direction:column;gap:8px;padding:10px;background:#1b1924;border-left:1px solid #2c2839;font-family:inherit;overflow:hidden}
+.jm-ai h4{margin:0;font-size:9px;letter-spacing:.14em;color:#918ca8}
+.jm-msg{padding:6px 8px;background:#23202e;border-left:2px solid #454058;line-height:1.55;transition:opacity .35s,transform .35s}.jm-msg.me{border-left-color:#ab98e6;background:#2a2540}
+.jm-ask{border:1px solid rgba(217,164,65,.55)}.jm-ask br+span{display:inline-block;margin-top:5px;padding:0 8px;background:#6f55c4;color:#fff}.jm-ask.done{border-color:rgba(111,211,168,.6)}.jm-ask.done br+span{background:#3f9d74}
+.jm-wait{opacity:0;transform:translateY(6px)}
+.jm-status{grid-column:1/-1;display:flex;gap:16px;align-items:center;padding:0 10px;background:linear-gradient(90deg,#3a2f64,#1c1a26 60%);font-size:10px;color:#d5d1e5;white-space:nowrap;overflow:hidden}
+@media(max-width:1060px){.jm-grid{grid-template-columns:1fr;gap:44px}}
+@media(max-width:700px){.jm-hero{padding:54px 0 60px}.jm-grid{width:calc(100% - 28px)}.jm-ide{grid-template:28px minmax(0,1fr) 20px/0 0 minmax(0,1fr) 0;height:340px;font-size:10px}.jm-rail,.jm-tree,.jm-ai{display:none}.jm-main{grid-column:1/-1}.jm-find{display:none}.jm-foot{width:150px}}
+@media(prefers-reduced-motion:reduce){.jm-caret{animation:none}.jm-msg{transition:none}}
