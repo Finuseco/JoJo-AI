@@ -1,0 +1,7 @@
+{
+  "file": "JOJO-AI-Setup.exe",
+  "version": "0.4.0",
+  "size": 105848826,
+  "sha256": "43814b94201a0dd29ce3cc856fc9c7c092f602fca8c644c9fa352828b5b958bd",
+  "parts": ["JOJO-AI-Setup.exe.part0", "JOJO-AI-Setup.exe.part1"]
+}
